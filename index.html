@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>职引通 - AI求职教练</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind Config for custom styles -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#3b82f6',
+                        'primary-hover': '#2563eb',
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 1.5s infinite',
+                        'pulse-slow': 'pulse 2s infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Heroicons CDN -->
+    <script src="https://unpkg.com/heroicons@2.1.1/20/solid/index.js"></script>
+    <!-- Marked.js for Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- DOMPurify for sanitizing HTML -->
+    <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+    <!-- Highlight.js for code highlighting -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.8.0/build/styles/github-dark.min.css">
+    <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.8.0/build/highlight.min.js"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        /* Message bubble animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .message-animation {
+            animation: fadeInUp 0.3s ease-out;
+        }
+        
+        /* Virtual scroll container */
+        .virtual-scroll {
+            will-change: transform;
+        }
+        
+        /* Markdown rendered content styles */
+        .message-content h1,
+        .message-content h2,
+        .message-content h3,
+        .message-content h4 {
+            margin-top: 1em;
+            margin-bottom: 0.5em;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+        .message-content h1 { font-size: 1.25rem; color: #0f172a; }
+        .message-content h2 { font-size: 1.15rem; color: #1e293b; }
+        .message-content h3 { font-size: 1.05rem; color: #334155; }
+        .message-content h4 { font-size: 1rem; color: #475569; }
+        .message-content p {
+            margin-bottom: 0.75em;
+            line-height: 1.7;
+        }
+        .message-content ul,
+        .message-content ol {
+            padding-left: 1.5em;
+            margin-bottom: 0.75em;
+        }
+        .message-content li {
+            margin-bottom: 0.4em;
+            line-height: 1.6;
+        }
+        .message-content ul ul,
+        .message-content ol ol {
+            margin-bottom: 0;
+        }
+        .message-content strong {
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .message-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1em 0;
+            font-size: 0.9em;
+        }
+        .message-content th {
+            background: #f1f5f9;
+            font-weight: 600;
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            text-align: left;
+        }
+        .message-content td {
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            line-height: 1.5;
+        }
+        .message-content pre {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 16px;
+            overflow-x: auto;
+            margin: 0.75em 0;
+        }
+        .message-content code {
+            font-size: 0.875em;
+            font-family: 'Menlo', 'Monaco', 'Consolas', monospace;
+        }
+        .message-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+        }
+        .message-content hr {
+            border: none;
+            border-top: 1px solid #e2e8f0;
+            margin: 1.5em 0;
+        }
+        .message-content blockquote {
+            border-left: 3px solid #3b82f6;
+            padding-left: 12px;
+            color: #64748b;
+            margin: 0.75em 0;
+            font-style: normal;
+        }
+        .message-content a {
+            color: #3b82f6;
+            text-decoration: underline;
+        }
+        .message-content a:hover {
+            color: #2563eb;
+        }
+        /* Typing cursor animation */
+        .typing-cursor {
+            animation: blink 0.8s step-end infinite;
+            color: #3b82f6;
+            font-weight: 700;
+        }
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+        
+        /* Loading dots */
+        .loading-dots {
+            display: inline-flex;
+            align-items: center;
+        }
+        .loading-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #94a3b8;
+            margin: 0 2px;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .loading-dots span:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+        .loading-dots span:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+        
+        /* Resize handle for sidebar */
+        .resize-handle {
+            position: absolute;
+            top: 0;
+            right: -2px;
+            width: 5px;
+            height: 100%;
+            cursor: col-resize;
+            z-index: 50;
+            background: transparent;
+            transition: background-color 0.2s ease;
+        }
+        .resize-handle:hover,
+        .resize-handle.active {
+            background-color: #3b82f6;
+        }
+        .resize-handle::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 2px;
+            height: 32px;
+            background: #cbd5e1;
+            border-radius: 1px;
+            opacity: 0;
+            transition: opacity 0.2s ease, background-color 0.2s ease;
+        }
+        .resize-handle:hover::after,
+        .resize-handle.active::after {
+            opacity: 1;
+            background: #3b82f6;
+        }
+        
+        /* Sidebar width transition */
+        .desktop-sidebar {
+            transition: width 0.3s ease;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .desktop-sidebar.resizing {
+            transition: none;
+            user-select: none;
+        }
+        
+        /* Resize overlay to capture mouse events */
+        .resize-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 9999;
+            cursor: col-resize;
+        }
+        
+        /* Temporary width indicator */
+        .resize-indicator {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: #3b82f6;
+            z-index: 9998;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.15s ease;
+        }
+        .resize-indicator.show {
+            opacity: 0.6;
+        }
+        
+        /* Mobile bottom navigation */
+        @media (max-width: 767px) {
+            .mobile-bottom-nav {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                z-index: 100;
+                background: white;
+                box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            }
+            .desktop-sidebar {
+                display: none;
+            }
+            .chat-area {
+                padding-bottom: 80px;
+            }
+        }
+        
+        /* Desktop sidebar */
+        @media (min-width: 768px) {
+            .mobile-bottom-nav {
+                display: none;
+            }
+            .desktop-sidebar {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+    <div id="app" class="h-screen flex flex-col">
+        <!-- Resize width indicator -->
+        <div id="resizeIndicator" class="resize-indicator"></div>
+        <!-- Header -->
+        <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shadow-sm">
+            <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-graduation-cap text-white text-lg"></i>
+                </div>
+                <h1 class="text-xl font-bold text-blue-500">职引通 - AI求职教练</h1>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button id="clearChat" class="px-3 py-1.5 text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors">
+                    <i class="fas fa-trash-alt mr-1"></i>清空对话
+                </button>
+                <button id="settingsBtn" class="px-3 py-1.5 text-sm bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors">
+                    <i class="fas fa-cog mr-1"></i>设置
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex flex-1 overflow-hidden">
+            <!-- Desktop Sidebar -->
+            <aside id="sidebar" class="desktop-sidebar bg-white border-r border-slate-200 p-4 overflow-y-auto" style="width: 256px;">
+                <div class="mb-6">
+                    <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">核心功能</h2>
+                    <div class="space-y-3">
+                        <div class="function-card" data-command="解读JD">
+                            <div class="bg-blue-50 p-3 rounded-xl cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 hover:ring-1 hover:ring-blue-200">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                        <span class="text-xl">📋</span>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800">JD解读器</h3>
+                                        <p class="text-xs text-slate-500">解析岗位描述，提炼核心要求</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="function-card" data-command="诊断差距">
+                            <div class="bg-blue-50 p-3 rounded-xl cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 hover:ring-1 hover:ring-blue-200">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                        <span class="text-xl">🔍</span>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800">差距诊断</h3>
+                                        <p class="text-xs text-slate-500">对比JD与简历，找出差距</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="function-card" data-command="/action">
+                            <div class="bg-blue-50 p-3 rounded-xl cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 hover:ring-1 hover:ring-blue-200">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                        <span class="text-xl">📅</span>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800">行动清单</h3>
+                                        <p class="text-xs text-slate-500">生成每周可执行计划</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="function-card" data-command="/interview">
+                            <div class="bg-blue-50 p-3 rounded-xl cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 hover:ring-1 hover:ring-blue-200">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                        <span class="text-xl">💼</span>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800">模拟面试</h3>
+                                        <p class="text-xs text-slate-500">模拟真实面试场景</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-8">
+                    <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">使用提示</h2>
+                    <div class="text-xs text-slate-600 space-y-2">
+                        <p>• 输入 <code class="bg-slate-100 px-1 py-0.5 rounded">解读JD</code> 后粘贴岗位描述</p>
+                        <p>• 输入 <code class="bg-slate-100 px-1 py-0.5 rounded">诊断差距</code> 对比JD与简历</p>
+                        <p>• 输入 <code class="bg-slate-100 px-1 py-0.5 rounded">/action</code> 生成行动清单</p>
+                        <p>• 输入 <code class="bg-slate-100 px-1 py-0.5 rounded">/interview</code> 开始模拟面试</p>
+                        <p class="mt-4 text-slate-500">Shift+Enter 换行 · Enter 发送</p>
+                    </div>
+                </div>
+                <div class="resize-handle" id="resizeHandle"></div>
+            </aside>
+
+            <!-- Chat Area -->
+            <div class="flex-1 flex flex-col overflow-hidden">
+                <!-- Messages Container -->
+                <div id="messagesContainer" class="chat-area flex-1 overflow-y-auto p-4 bg-slate-50 virtual-scroll">
+                    <div id="messages" class="max-w-3xl mx-auto space-y-4">
+                        <!-- Messages will be rendered here -->
+                        <div class="message-animation">
+                            <div class="bg-blue-50 rounded-2xl rounded-bl-md px-4 py-2.5 max-w-[70%]">
+                                <div class="text-sm text-slate-800">
+                                    你好！我是你的AI求职教练。我可以帮你：
+                                    <ul class="list-disc pl-5 mt-2 space-y-1">
+                                        <li>解读岗位描述（JD）</li>
+                                        <li>诊断你的简历与岗位的差距</li>
+                                        <li>生成个性化的行动清单</li>
+                                        <li>进行模拟面试练习</li>
+                                    </ul>
+                                    <p class="mt-2">请先点击右上角"设置"按钮输入你的DeepSeek API Key，然后开始使用吧！</p>
+                                </div>
+                                <div class="text-xs text-slate-400 mt-2">刚刚</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="bg-white border-t border-slate-200 p-4">
+                    <div class="max-w-3xl mx-auto">
+                        <div class="relative">
+                            <textarea 
+                                id="messageInput" 
+                                rows="3" 
+                                placeholder="输入消息...（输入'解读JD'后粘贴岗位描述，或使用左侧功能快捷方式）" 
+                                class="w-full border border-slate-200 rounded-xl p-3 pr-12 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                onkeydown="if(event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); }"
+                            ></textarea>
+                            <button 
+                                id="sendBtn" 
+                                class="absolute right-3 bottom-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl px-5 py-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                onclick="sendMessage()"
+                            >
+                                <i class="fas fa-paper-plane mr-1"></i>发送
+                            </button>
+                        </div>
+                        <div class="flex justify-between items-center mt-2">
+                            <div class="text-xs text-slate-400">
+                                Shift+Enter 换行 · Enter 发送
+                            </div>
+                            <div class="text-xs text-slate-400">
+                                <span id="charCount">0</span>/4000
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Mobile Bottom Navigation -->
+        <nav class="mobile-bottom-nav">
+            <div class="flex justify-around items-center h-16">
+                <button class="function-card flex flex-col items-center justify-center text-slate-600" data-command="解读JD">
+                    <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mb-1">
+                        <span class="text-lg">📋</span>
+                    </div>
+                    <span class="text-xs font-medium">JD解读</span>
+                </button>
+                <button class="function-card flex flex-col items-center justify-center text-slate-600" data-command="诊断差距">
+                    <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mb-1">
+                        <span class="text-lg">🔍</span>
+                    </div>
+                    <span class="text-xs font-medium">差距诊断</span>
+                </button>
+                <button class="function-card flex flex-col items-center justify-center text-slate-600" data-command="/action">
+                    <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mb-1">
+                        <span class="text-lg">📅</span>
+                    </div>
+                    <span class="text-xs font-medium">行动清单</span>
+                </button>
+                <button class="function-card flex flex-col items-center justify-center text-slate-600" data-command="/interview">
+                    <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mb-1">
+                        <span class="text-lg">💼</span>
+                    </div>
+                    <span class="text-xs font-medium">模拟面试</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Settings Modal -->
+        <div id="settingsModal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 hidden">
+            <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-slate-800">设置</h2>
+                    <button id="closeSettings" class="text-slate-400 hover:text-slate-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">DeepSeek API Key</label>
+                        <input 
+                            type="password" 
+                            id="apiKeyInput" 
+                            placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" 
+                            class="w-full border border-slate-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        >
+                        <p class="text-xs text-slate-500 mt-1">
+                            你的API Key仅保存在本地浏览器中，不会发送到任何其他服务器。
+                            <a href="https://platform.deepseek.com/api-keys" target="_blank" class="text-blue-500 hover:underline">获取API Key</a>
+                        </p>
+                    </div>
+                    
+                    <div class="flex items-center">
+                        <input type="checkbox" id="autoScroll" class="rounded text-blue-500 focus:ring-blue-500">
+                        <label for="autoScroll" class="ml-2 text-sm text-slate-700">自动滚动到最新消息</label>
+                    </div>
+                    
+                    <div class="pt-4 border-t border-slate-200">
+                        <div class="flex justify-end space-x-3">
+                            <button id="cancelSettings" class="px-4 py-2 text-slate-600 hover:text-slate-800 rounded-lg transition-colors">
+                                取消
+                            </button>
+                            <button id="saveSettings" class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors">
+                                保存
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Modal -->
+        <div id="errorModal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 hidden">
+            <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+                <div class="flex items-center space-x-3 mb-4">
+                    <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-exclamation-triangle text-red-500 text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800" id="errorTitle">错误</h2>
+                        <p class="text-sm text-slate-500" id="errorTime"></p>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <p class="text-slate-700" id="errorMessage"></p>
+                </div>
+                
+                <div class="flex justify-end">
+                    <button id="closeError" class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors">
+                        确定
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Code -->
+    <script>
+        // Application State
+        const state = {
+            messages: [],
+            apiKey: localStorage.getItem('zhiyintong_api_key') || '',
+            currentMode: 'chat', // 'chat', 'jd_interpret', 'gap_diagnosis', 'action_plan', 'interview'
+            interviewState: {
+                isInterviewing: false,
+                position: '',
+                questionCount: 0
+            },
+            settings: {
+                showSettings: false,
+                autoScroll: localStorage.getItem('zhiyintong_auto_scroll') !== 'false'
+            },
+            _isAutoScrolling: false
+        };
+
+        // DOM Elements
+        const elements = {
+            messagesContainer: document.getElementById('messagesContainer'),
+            messages: document.getElementById('messages'),
+            messageInput: document.getElementById('messageInput'),
+            sendBtn: document.getElementById('sendBtn'),
+            clearChat: document.getElementById('clearChat'),
+            settingsBtn: document.getElementById('settingsBtn'),
+            settingsModal: document.getElementById('settingsModal'),
+            closeSettings: document.getElementById('closeSettings'),
+            cancelSettings: document.getElementById('cancelSettings'),
+            saveSettings: document.getElementById('saveSettings'),
+            apiKeyInput: document.getElementById('apiKeyInput'),
+            autoScroll: document.getElementById('autoScroll'),
+            errorModal: document.getElementById('errorModal'),
+            errorTitle: document.getElementById('errorTitle'),
+            errorMessage: document.getElementById('errorMessage'),
+            errorTime: document.getElementById('errorTime'),
+            closeError: document.getElementById('closeError'),
+            charCount: document.getElementById('charCount')
+        };
+
+        // Initialize the application
+        function init() {
+            loadState();
+            renderMessages();
+            updateUI();
+            bindEvents();
+            checkApiKey();
+            initSidebarResize();
+            
+            // Initialize marked.js with security options
+            marked.setOptions({
+                gfm: true,
+                breaks: true,
+                sanitizer: DOMPurify.sanitize
+            });
+            
+            // Initialize highlight.js
+            if (typeof hljs !== 'undefined') {
+                hljs.highlightAll();
+            }
+        }
+
+        // Load state from localStorage
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('zhiyintong_state');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    // Merge with existing state, preserving defaults for new properties
+                    Object.assign(state, parsed);
+                }
+                
+                // Load messages
+                const savedMessages = localStorage.getItem('zhiyintong_messages');
+                if (savedMessages) {
+                    state.messages = JSON.parse(savedMessages);
+                }
+            } catch (error) {
+                console.error('Failed to load state:', error);
+            }
+        }
+
+        // Save state to localStorage
+        function saveState() {
+            try {
+                localStorage.setItem('zhiyintong_state', JSON.stringify({
+                    currentMode: state.currentMode,
+                    interviewState: state.interviewState,
+                    settings: state.settings
+                }));
+                
+                localStorage.setItem('zhiyintong_messages', JSON.stringify(state.messages));
+                localStorage.setItem('zhiyintong_api_key', state.apiKey);
+                localStorage.setItem('zhiyintong_auto_scroll', state.settings.autoScroll);
+            } catch (error) {
+                console.error('Failed to save state:', error);
+            }
+        }
+
+        // Render the UI based on state
+        function render() {
+            renderMessages();
+            updateUI();
+        }
+
+        // Render messages using targeted DOM updates - no full rebuild
+        function renderMessages() {
+            const container = elements.messages;
+            if (!container) return;
+            
+            const messages = state.messages;
+            
+            // Build set of current message IDs for fast lookup
+            const currentIds = {};
+            for (let i = 0; i < messages.length; i++) {
+                currentIds[messages[i].id] = true;
+            }
+            
+            // Remove DOM elements for messages that no longer exist in state
+            const existingChildren = Array.from(container.children);
+            for (let i = 0; i < existingChildren.length; i++) {
+                const child = existingChildren[i];
+                const msgId = child.getAttribute('data-msg-id');
+                if (msgId && !currentIds[msgId]) {
+                    container.removeChild(child);
+                }
+            }
+            
+            // Create or update each message in order
+            for (let i = 0; i < messages.length; i++) {
+                const msg = messages[i];
+                let existingEl = container.querySelector(`[data-msg-id="${msg.id}"]`);
+                
+                if (existingEl) {
+                    updateMessageElement(existingEl, msg);
+                } else {
+                    const el = createMessageElement(msg);
+                    // Insert at correct position relative to siblings
+                    let prevEl = null;
+                    for (let j = i - 1; j >= 0; j--) {
+                        const prev = container.querySelector(`[data-msg-id="${messages[j].id}"]`);
+                        if (prev) {
+                            prevEl = prev;
+                            break;
+                        }
+                    }
+                    if (prevEl && prevEl.nextSibling) {
+                        container.insertBefore(el, prevEl.nextSibling);
+                    } else if (prevEl) {
+                        container.appendChild(el);
+                    } else {
+                        const firstExisting = container.querySelector('[data-msg-id]');
+                        if (firstExisting) {
+                            container.insertBefore(el, firstExisting);
+                        } else {
+                            container.appendChild(el);
+                        }
+                    }
+                }
+            }
+            
+            // Auto scroll to bottom if enabled
+            if (state.settings.autoScroll && messages.length > 0) {
+                autoScrollToBottom();
+            }
+            
+            // Apply syntax highlighting
+            if (typeof hljs !== 'undefined') {
+                document.querySelectorAll('pre code').forEach((block) => {
+                    hljs.highlightElement(block);
+                });
+            }
+        }
+
+        // Create a message element
+        function createMessageElement(message) {
+            const div = document.createElement('div');
+            div.className = 'message-animation';
+            div.setAttribute('data-msg-id', message.id);
+            
+            const isUser = message.role === 'user';
+            const time = formatTime(message.timestamp);
+            
+            let contentHtml = '';
+            if (message.isLoading) {
+                contentHtml = `<div class="loading-dots"><span></span><span></span><span></span></div>`;
+            } else if (message._typingActive) {
+                const displayText = message._typingText || '';
+                contentHtml = `<div class="text-sm text-slate-800 message-content">${escapeHtml(displayText)}<span class="typing-cursor">|</span></div>`;
+            } else if (message.role === 'assistant') {
+                const jsonContent = tryParseJson(message.content);
+                if (jsonContent) {
+                    contentHtml = renderJsonContent(jsonContent);
+                } else {
+                    contentHtml = `<div class="text-sm text-slate-800 message-content">${marked.parse(message.content)}</div>`;
+                }
+            } else {
+                contentHtml = `<div class="text-sm text-slate-800 message-content">${escapeHtml(message.content)}</div>`;
+            }
+
+            div.innerHTML = `
+                <div class="${isUser ? 'flex justify-end' : ''}">
+                    <div class="${isUser ? 'bg-slate-200 rounded-2xl rounded-br-md' : 'bg-blue-50 rounded-2xl rounded-bl-md'} px-4 py-2.5 max-w-[70%]">
+                        ${contentHtml}
+                        <div class="text-xs text-slate-400 mt-2">${time}</div>
+                    </div>
+                </div>
+            `;
+            
+            return div;
+        }
+
+        // Try to parse JSON from AI response
+        function tryParseJson(text) {
+            try {
+                // Remove potential markdown code block markers
+                let cleanText = text.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+                const parsed = JSON.parse(cleanText);
+                return parsed;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        // Render JSON content as cards
+        function renderJsonContent(json) {
+            let html = '';
+            
+            // JD interpretation format
+            if (json.core_tasks && json.hidden_needs && json.required_skills) {
+                html += `
+                    <div class="space-y-4">
+                        <div>
+                            <h3 class="font-bold text-slate-800 mb-2 flex items-center">
+                                <span class="w-6 h-6 bg-blue-100 rounded-lg flex items-center justify-center mr-2">📋</span>
+                                核心任务
+                            </h3>
+                            <ul class="space-y-1">
+                                ${json.core_tasks.map(task => `<li class="text-sm text-slate-700 pl-8">• ${task}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 mb-2 flex items-center">
+                                <span class="w-6 h-6 bg-blue-100 rounded-lg flex items-center justify-center mr-2">🔍</span>
+                                隐藏需求
+                            </h3>
+                            <ul class="space-y-1">
+                                ${json.hidden_needs.map(need => `<li class="text-sm text-slate-700 pl-8">• ${need}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 mb-2 flex items-center">
+                                <span class="w-6 h-6 bg-blue-100 rounded-lg flex items-center justify-center mr-2">⚡</span>
+                                必备技能
+                            </h3>
+                            <ul class="space-y-1">
+                                ${json.required_skills.map(skill => `<li class="text-sm text-slate-700 pl-8">• ${skill}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                `;
+            }
+            // Gap diagnosis format
+            else if (json.matching_points && json.gaps && json.suggested_actions) {
+                html += `
+                    <div class="space-y-4">
+                        <div>
+                            <h3 class="font-bold text-slate-800 mb-2 flex items-center">
+                                <span class="w-6 h-6 bg-green-100 rounded-lg flex items-center justify-center mr-2">✅</span>
+                                匹配点
+                            </h3>
+                            <ul class="space-y-1">
+                                ${json.matching_points.map(point => `<li class="text-sm text-slate-700 pl-8">• ${point}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 mb-2 flex items-center">
+                                <span class="w-6 h-6 bg-red-100 rounded-lg flex items-center justify-center mr-2">⚠️</span>
+                                关键差距
+                            </h3>
+                            <ul class="space-y-1">
+                                ${json.gaps.map(gap => `<li class="text-sm text-slate-700 pl-8">• ${gap}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 mb-2 flex items-center">
+                                <span class="w-6 h-6 bg-blue-100 rounded-lg flex items-center justify-center mr-2">🚀</span>
+                                建议行动
+                            </h3>
+                            <ul class="space-y-1">
+                                ${json.suggested_actions.map(action => `<li class="text-sm text-slate-700 pl-8">• ${action}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                `;
+            }
+            // Other JSON - display as formatted JSON
+            else {
+                html += `<pre class="bg-slate-100 p-3 rounded-lg overflow-x-auto text-sm"><code>${JSON.stringify(json, null, 2)}</code></pre>`;
+            }
+            
+            return html;
+        }
+
+        // Update an existing message DOM element in-place (no flicker)
+        function updateMessageElement(el, message) {
+            const isUser = message.role === 'user';
+            const time = formatTime(message.timestamp);
+
+            let contentHtml = '';
+            if (message.isLoading) {
+                contentHtml = `<div class="loading-dots"><span></span><span></span><span></span></div>`;
+            } else if (message._typingActive) {
+                const displayText = message._typingText || '';
+                contentHtml = `<div class="text-sm text-slate-800 message-content">${escapeHtml(displayText)}<span class="typing-cursor">|</span></div>`;
+            } else if (message.role === 'assistant') {
+                const jsonContent = tryParseJson(message.content);
+                if (jsonContent) {
+                    contentHtml = renderJsonContent(jsonContent);
+                } else {
+                    contentHtml = `<div class="text-sm text-slate-800 message-content">${marked.parse(message.content)}</div>`;
+                }
+            } else {
+                contentHtml = `<div class="text-sm text-slate-800 message-content">${escapeHtml(message.content)}</div>`;
+            }
+
+            el.innerHTML = `
+                <div class="${isUser ? 'flex justify-end' : ''}">
+                    <div class="${isUser ? 'bg-slate-200 rounded-2xl rounded-br-md' : 'bg-blue-50 rounded-2xl rounded-bl-md'} px-4 py-2.5 max-w-[70%]">
+                        ${contentHtml}
+                        <div class="text-xs text-slate-400 mt-2">${time}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Scroll to bottom with re-entrance guard to prevent scroll-feedback-loop
+        function autoScrollToBottom() {
+            const container = elements.messagesContainer;
+            if (!container || state._isAutoScrolling) return;
+
+            state._isAutoScrolling = true;
+            requestAnimationFrame(() => {
+                container.scrollTop = container.scrollHeight;
+                state._isAutoScrolling = false;
+            });
+        }
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Typewriter system
+        let _typewriterTimers = {};
+
+        function startTypewriter(msgId, fullText) {
+            if (_typewriterTimers[msgId]) {
+                clearInterval(_typewriterTimers[msgId]);
+            }
+
+            const msg = state.messages.find(m => m.id == msgId);
+            if (!msg) return;
+
+            const totalChars = fullText.length;
+            const TICK_INTERVAL = 45;
+            const TARGET_DURATION = 2500;
+            const CHAR_PER_TICK = Math.max(1, Math.ceil(totalChars / (TARGET_DURATION / TICK_INTERVAL)));
+
+            _typewriterTimers[msgId] = setInterval(() => {
+                const currentMsg = state.messages.find(m => m.id == msgId);
+                if (!currentMsg || !currentMsg._typingActive) {
+                    clearInterval(_typewriterTimers[msgId]);
+                    delete _typewriterTimers[msgId];
+                    return;
+                }
+
+                const currentText = currentMsg._typingText || '';
+                const currentLen = currentText.length;
+                const nextLen = Math.min(currentLen + CHAR_PER_TICK, totalChars);
+
+                currentMsg._typingText = fullText.substring(0, nextLen);
+
+                const el = document.querySelector(`[data-msg-id="${msgId}"]`);
+                if (el) {
+                    const contentDiv = el.querySelector('.message-content');
+                    if (contentDiv) {
+                        contentDiv.textContent = currentMsg._typingText;
+                    }
+                }
+
+                if (state.settings.autoScroll) {
+                    autoScrollToBottom();
+                }
+
+                if (nextLen >= totalChars) {
+                    clearInterval(_typewriterTimers[msgId]);
+                    delete _typewriterTimers[msgId];
+                    currentMsg._typingActive = false;
+                    currentMsg._typingText = undefined;
+                    currentMsg._typingFullText = undefined;
+                    saveState();
+                    render();
+                }
+            }, TICK_INTERVAL);
+        }
+
+        // Cancel all active typewriters (e.g., when user sends a new message)
+        function cancelAllTypewriters() {
+            for (const msgId in _typewriterTimers) {
+                clearInterval(_typewriterTimers[msgId]);
+                const msg = state.messages.find(m => m.id == parseInt(msgId));
+                if (msg) {
+                    msg._typingActive = false;
+                    msg._typingText = undefined;
+                    msg._typingFullText = undefined;
+                }
+            }
+            _typewriterTimers = {};
+        }
+
+        // Update UI elements based on state
+        function updateUI() {
+            // Update input placeholder based on mode
+            const placeholders = {
+                chat: '输入消息...（输入"解读JD"后粘贴岗位描述，或使用功能快捷方式）',
+                jd_interpret: '请粘贴岗位描述（JD）文本...',
+                gap_diagnosis: '请先粘贴岗位描述，然后粘贴简历文本...',
+                action_plan: '正在生成行动清单...',
+                interview: '模拟面试模式：请回答面试官的问题...'
+            };
+            elements.messageInput.placeholder = placeholders[state.currentMode] || placeholders.chat;
+            
+            // Update send button state
+            elements.sendBtn.disabled = state.messages.some(m => m.isLoading);
+            
+            // Update API key input
+            elements.apiKeyInput.value = state.apiKey;
+            elements.autoScroll.checked = state.settings.autoScroll;
+            
+            // Update character count
+            updateCharCount();
+            
+            // Update interview mode indicator
+            if (state.interviewState.isInterviewing) {
+                document.title = `[面试中] 职引通 - AI求职教练`;
+            } else {
+                document.title = '职引通 - AI求职教练';
+            }
+        }
+
+        // Update character count
+        function updateCharCount() {
+            const length = elements.messageInput.value.length;
+            elements.charCount.textContent = length;
+            if (length > 4000) {
+                elements.charCount.classList.add('text-red-500');
+            } else {
+                elements.charCount.classList.remove('text-red-500');
+            }
+        }
+
+        // Bind event listeners
+        function bindEvents() {
+            // Send message on button click
+            elements.sendBtn.addEventListener('click', sendMessage);
+            
+            // Send message on Enter (without Shift)
+            elements.messageInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            // Update character count
+            elements.messageInput.addEventListener('input', updateCharCount);
+            
+            // Clear chat
+            elements.clearChat.addEventListener('click', clearChat);
+            
+            // Settings modal
+            elements.settingsBtn.addEventListener('click', () => showModal('settingsModal'));
+            elements.closeSettings.addEventListener('click', () => hideModal('settingsModal'));
+            elements.cancelSettings.addEventListener('click', () => hideModal('settingsModal'));
+            elements.saveSettings.addEventListener('click', saveSettings);
+            
+            // Error modal
+            elements.closeError.addEventListener('click', () => hideModal('errorModal'));
+            
+            // Function cards
+            document.querySelectorAll('.function-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const command = card.getAttribute('data-command');
+                    handleFunctionCardClick(command);
+                });
+            });
+            
+            // Close modals on background click
+            document.querySelectorAll('#settingsModal, #errorModal').forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        hideModal(modal.id);
+                    }
+                });
+            });
+        }
+
+        // Handle function card clicks
+        function handleFunctionCardClick(command) {
+            switch (command) {
+                case '解读JD':
+                    elements.messageInput.value = '解读JD：';
+                    elements.messageInput.focus();
+                    break;
+                case '诊断差距':
+                    elements.messageInput.value = '诊断差距';
+                    elements.messageInput.focus();
+                    break;
+                case '/action':
+                    elements.messageInput.value = '/action';
+                    elements.messageInput.focus();
+                    break;
+                case '/interview':
+                    elements.messageInput.value = '/interview';
+                    elements.messageInput.focus();
+                    break;
+            }
+            updateCharCount();
+        }
+
+        // Show modal
+        function showModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                
+                // Animate in
+                setTimeout(() => {
+                    modal.querySelector('div').classList.add('scale-100', 'opacity-100');
+                    modal.querySelector('div').classList.remove('scale-95', 'opacity-0');
+                }, 10);
+            }
+        }
+
+        // Hide modal
+        function hideModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.querySelector('div').classList.remove('scale-100', 'opacity-100');
+                modal.querySelector('div').classList.add('scale-95', 'opacity-0');
+                
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }, 200);
+            }
+        }
+
+        // Save settings
+        function saveSettings() {
+            const apiKey = elements.apiKeyInput.value.trim();
+            const autoScroll = elements.autoScroll.checked;
+            
+            if (apiKey) {
+                // Validate API key
+                validateApiKey(apiKey).then(isValid => {
+                    if (isValid) {
+                        state.apiKey = apiKey;
+                        state.settings.autoScroll = autoScroll;
+                        saveState();
+                        hideModal('settingsModal');
+                        showNotification('设置已保存', 'success');
+                    } else {
+                        showError('API Key 验证失败', '请检查你的 DeepSeek API Key 是否正确，并确保有足够的余额。');
+                    }
+                }).catch(error => {
+                    showError('验证出错', error.message);
+                });
+            } else {
+                showError('API Key 不能为空', '请输入有效的 DeepSeek API Key。');
+            }
+        }
+
+        // Validate API key by sending a test request
+        async function validateApiKey(apiKey) {
+            try {
+                const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'deepseek-chat',
+                        messages: [{ role: 'user', content: 'Hello' }],
+                        max_tokens: 5
+                    })
+                });
+                
+                if (response.ok) {
+                    return true;
+                } else {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || 'API 请求失败');
+                }
+            } catch (error) {
+                console.error('API Key validation error:', error);
+                return false;
+            }
+        }
+
+        // Show notification
+        function showNotification(message, type = 'info') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-4 py-3 rounded-lg shadow-lg z-50 ${
+                type === 'success' ? 'bg-green-500 text-white' : 
+                type === 'error' ? 'bg-red-500 text-white' : 
+                'bg-blue-500 text-white'
+            }`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                notification.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // Show error modal
+        function showError(title, message) {
+            elements.errorTitle.textContent = title;
+            elements.errorMessage.textContent = message;
+            elements.errorTime.textContent = new Date().toLocaleTimeString('zh-CN');
+            showModal('errorModal');
+        }
+
+        // Check API key on load
+        function checkApiKey() {
+            if (!state.apiKey) {
+                setTimeout(() => {
+                    showModal('settingsModal');
+                }, 500);
+            }
+        }
+
+        // Format time
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            
+            if (diffMins < 1) {
+                return '刚刚';
+            } else if (diffMins < 60) {
+                return `${diffMins}分钟前`;
+            } else if (date.toDateString() === now.toDateString()) {
+                return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            } else {
+                return date.toLocaleDateString('zh-CN') + ' ' + date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            }
+        }
+
+        // Send message
+        async function sendMessage() {
+            const input = elements.messageInput.value.trim();
+            if (!input || state.messages.some(m => m.isLoading)) return;
+            
+            // Cancel any active typewriter before sending new message
+            cancelAllTypewriters();
+            
+            // Clear input
+            elements.messageInput.value = '';
+            updateCharCount();
+            
+            // Add user message
+            addMessage('user', input);
+            
+            // Handle command
+            const response = await handleCommand(input);
+            if (response) {
+                // If handleCommand returns a response, add it
+                addMessage('assistant', response);
+                // For action_plan mode, trigger AI call
+                if (state.currentMode === 'action_plan') {
+                    addMessage('assistant', '');
+                }
+            } else {
+                // For non-command messages or extracted JD content, trigger AI call with loading state
+                addMessage('assistant', '');
+            }
+        }
+
+        // Add message to state and render
+        function addMessage(role, content) {
+            const message = {
+                id: Date.now(),
+                role,
+                content,
+                timestamp: Date.now(),
+                isLoading: role === 'assistant' && content === ''
+            };
+            
+            state.messages.push(message);
+            
+            // Keep only last 20 messages
+            if (state.messages.length > 20) {
+                state.messages = state.messages.slice(-20);
+            }
+            
+            saveState();
+            render();
+            
+            // If it's an assistant message with empty content, it's loading
+            if (message.isLoading) {
+                callAI();
+            }
+        }
+
+        // Handle command
+        async function handleCommand(input) {
+            const lowerInput = input.toLowerCase();
+            
+            // Check for mode switching
+            if (lowerInput.includes('解读jd') || lowerInput.startsWith('解读jd')) {
+                state.currentMode = 'jd_interpret';
+                const jdContent = input.replace(/^解读JD[：:，,]*\s*/i, '').trim();
+                if (jdContent) {
+                    return null;
+                }
+                return '请粘贴岗位描述（JD）文本，我将为你解读核心任务、隐藏需求和必备技能。';
+            } else if (lowerInput.includes('诊断差距') || lowerInput.startsWith('诊断差距')) {
+                state.currentMode = 'gap_diagnosis';
+                const gapContent = input.replace(/^诊断差距[：:，,]*\s*/i, '').trim();
+                if (gapContent) {
+                    return null;
+                }
+                return '请先粘贴岗位描述（JD）文本，然后粘贴你的简历文本，我将为你诊断匹配点和差距。';
+            } else if (lowerInput === '/action') {
+                state.currentMode = 'action_plan';
+                return '正在为你生成行动清单...';
+            } else if (lowerInput === '/interview') {
+                state.currentMode = 'interview';
+                return startInterview();
+            } else {
+                // Default - keep current mode, don't reset
+                return null; // Let callAI handle it
+            }
+        }
+
+        // Call AI API
+        async function callAI() {
+            if (!state.apiKey) {
+                showError('API Key 未设置', '请先设置 DeepSeek API Key 才能使用AI功能。');
+                // Remove loading message
+                state.messages = state.messages.filter(m => !m.isLoading);
+                render();
+                return;
+            }
+            
+            try {
+                // Handle interview position selection
+                if (state.currentMode === 'interview' && !state.interviewState.isInterviewing) {
+                    // Get the last user message (the position)
+                    const lastUserMessage = state.messages
+                        .filter(m => m.role === 'user' && !m.isLoading)
+                        .pop();
+                    
+                    if (lastUserMessage && lastUserMessage.content.trim().length > 0) {
+                        state.interviewState.position = lastUserMessage.content.trim();
+                        state.interviewState.isInterviewing = true;
+                        state.interviewState.questionCount = 0;
+                    }
+                }
+                
+                // Prepare messages for API
+                const messages = [];
+                
+                // Add system prompt based on mode
+                const systemPrompt = getSystemPrompt(state.currentMode, state.interviewState);
+                if (systemPrompt) {
+                    messages.push({ role: 'system', content: systemPrompt });
+                }
+                
+                // Add conversation history (last 10 exchanges)
+                const userMessages = state.messages.filter(m => m.role === 'user' && !m.isLoading);
+                const assistantMessages = state.messages.filter(m => m.role === 'assistant' && !m.isLoading);
+                
+                // Pair messages
+                for (let i = Math.max(0, userMessages.length - 10); i < userMessages.length; i++) {
+                    messages.push({ role: 'user', content: userMessages[i].content });
+                    if (i < assistantMessages.length) {
+                        messages.push({ role: 'assistant', content: assistantMessages[i].content });
+                    }
+                }
+                
+                // Add the current user message (last one)
+                const lastUserMessage = userMessages[userMessages.length - 1];
+                if (lastUserMessage) {
+                    // Already included in the loop
+                }
+                
+                // Call API
+                const response = await callDeepSeek(messages, state.currentMode);
+                
+                // Update loading message with actual response
+                const loadingIndex = state.messages.findIndex(m => m.isLoading);
+                if (loadingIndex !== -1) {
+                    state.messages[loadingIndex].content = response;
+                    state.messages[loadingIndex].isLoading = false;
+                }
+                
+                // If in interview mode, update interview state
+                if (state.currentMode === 'interview' && state.interviewState.isInterviewing) {
+                    state.interviewState.questionCount++;
+                }
+                
+                saveState();
+                render();
+                
+                // Start typewriter effect for non-JSON text assistant messages
+                const updatedMsg = loadingIndex !== -1 ? state.messages[loadingIndex] : null;
+                if (updatedMsg && updatedMsg.role === 'assistant' && !updatedMsg.isLoading) {
+                    const jsonContent = tryParseJson(updatedMsg.content);
+                    if (!jsonContent) {
+                        updatedMsg._typingActive = true;
+                        updatedMsg._typingText = '';
+                        updatedMsg._typingFullText = updatedMsg.content;
+                        startTypewriter(updatedMsg.id, updatedMsg.content);
+                    }
+                }
+                
+            } catch (error) {
+                showError('AI 请求失败', error.message);
+                
+                // Remove loading message
+                state.messages = state.messages.filter(m => !m.isLoading);
+                render();
+            }
+        }
+
+        // Call DeepSeek API
+        async function callDeepSeek(messages, mode) {
+            // Check if model supports response_format
+            const supportsJson = mode === 'jd_interpret' || mode === 'gap_diagnosis' || mode === 'action_plan';
+            
+            const requestBody = {
+                model: 'deepseek-chat',
+                messages: messages,
+                temperature: 0.7,
+                max_tokens: 2000
+            };
+            
+            // Only add response_format if we think the model supports it
+            if (supportsJson) {
+                requestBody.response_format = { type: 'json_object' };
+            }
+            
+            const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${state.apiKey}`
+                },
+                body: JSON.stringify(requestBody)
+            });
+            
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error?.message || `API 错误: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+
+        // Get system prompt based on mode
+        function getSystemPrompt(mode, interviewState) {
+            switch (mode) {
+                case 'jd_interpret':
+                    return `你是一位资深互联网招聘专家。你的任务是将用户提供的岗位描述（JD）翻译成大学生能听懂的大白话。
+请严格按照以下 JSON 格式返回结果，不要输出任何其他内容：
+{
+  "core_tasks": ["任务1", "任务2", "任务3"],
+  "hidden_needs": ["需求1", "需求2"],
+  "required_skills": ["技能1", "技能2"]
+}`;
+                case 'gap_diagnosis':
+                    return `你是一位资深职业规划师。你的任务是比较用户提供的岗位描述（JD）和简历，找出匹配点和差距。
+请严格按照以下 JSON 格式返回结果，不要输出任何其他内容：
+{
+  "matching_points": ["已有的匹配点1", "匹配点2"],
+  "gaps": ["最关键的差距1", "差距2"],
+  "suggested_actions": ["立即可以做的行动1", "行动2"]
+}`;
+                case 'action_plan':
+                    return `你是一位资深职业发展教练。请基于用户的目标岗位和已识别的差距，生成一个为期4周的行动清单。
+请以 Markdown 表格形式返回，包含以下列：周次、具体任务、推荐资源。
+表格示例：
+| 周次 | 具体任务 | 推荐资源 |
+|------|----------|----------|
+| 第1周 | 学习SQL基础语法 | [SQL教程](https://www.w3schools.com/sql/) |
+| 第2周 | 完成一个数据分析项目 | [Kaggle入门项目](https://www.kaggle.com/learn) |
+请确保任务可量化、可执行。`;
+                case 'interview':
+                    if (!interviewState.isInterviewing) {
+                        return `你是一位友好的面试官，请询问用户想要模拟哪个岗位的面试（如产品运营、数据分析师等）。`;
+                    } else {
+                        return `你正在模拟${interviewState.position}岗位的面试。请扮演面试官，提出专业问题。
+用户回答后，请先给出简短的"回答亮点"和"优化建议"，然后提出下一个问题。
+保持对话自然，总共进行5个问题。`;
+                    }
+                default:
+                    return `你是一位AI求职教练，专门帮助大学生解决求职迷茫问题。请以友好、专业的语气回答用户问题，提供实用的求职建议。`;
+            }
+        }
+
+        // Start interview
+        function startInterview() {
+            state.interviewState.isInterviewing = false;
+            state.interviewState.position = '';
+            state.interviewState.questionCount = 0;
+            
+            return '欢迎使用模拟面试功能！请告诉我你想模拟哪个岗位的面试（例如：产品运营、数据分析师、市场营销等）：';
+        }
+
+        // Clear chat
+        function clearChat() {
+            if (confirm('确定要清空所有对话记录吗？此操作不可撤销。')) {
+                state.messages = [];
+                state.currentMode = 'chat';
+                state.interviewState.isInterviewing = false;
+                saveState();
+                render();
+                
+                // Add welcome message
+                setTimeout(() => {
+                    addMessage('assistant', '对话已清空。我是你的AI求职教练，我可以帮你解读JD、诊断差距、生成行动清单和进行模拟面试。');
+                }, 300);
+            }
+        }
+
+        // Sidebar resize constants
+        const SIDEBAR_MIN_WIDTH = 180;
+        const SIDEBAR_MAX_WIDTH = 400;
+        const SIDEBAR_DEFAULT_WIDTH = 256;
+
+        // Load saved sidebar width
+        function loadSidebarWidth() {
+            const savedWidth = localStorage.getItem('zhiyintong_sidebar_width');
+            if (savedWidth) {
+                const width = parseInt(savedWidth, 10);
+                if (width >= SIDEBAR_MIN_WIDTH && width <= SIDEBAR_MAX_WIDTH) {
+                    return width;
+                }
+            }
+            return SIDEBAR_DEFAULT_WIDTH;
+        }
+
+        // Save sidebar width
+        function saveSidebarWidth(width) {
+            localStorage.setItem('zhiyintong_sidebar_width', width.toString());
+        }
+
+        // Initialize sidebar resize functionality
+        function initSidebarResize() {
+            const sidebar = document.getElementById('sidebar');
+            const handle = document.getElementById('resizeHandle');
+            const indicator = document.getElementById('resizeIndicator');
+            if (!sidebar || !handle) return;
+
+            // Restore saved width
+            sidebar.style.width = loadSidebarWidth() + 'px';
+
+            let isResizing = false;
+            let startX = 0;
+            let startWidth = 0;
+
+            function onMouseDown(e) {
+                isResizing = true;
+                startX = e.clientX;
+                startWidth = sidebar.getBoundingClientRect().width;
+                
+                // Disable transition during resize
+                sidebar.classList.add('resizing');
+                handle.classList.add('active');
+                
+                // Show resize indicator
+                if (indicator) {
+                    indicator.style.left = startX + 'px';
+                    indicator.classList.add('show');
+                }
+                
+                // Create overlay to capture mouse events
+                const overlay = document.createElement('div');
+                overlay.className = 'resize-overlay';
+                overlay.id = 'resizeOverlay';
+                document.body.appendChild(overlay);
+                
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', onMouseUp);
+                
+                e.preventDefault();
+            }
+
+            function onMouseMove(e) {
+                if (!isResizing) return;
+                
+                const currentX = e.clientX;
+                const containerRect = sidebar.parentElement.getBoundingClientRect();
+                const containerLeft = containerRect.left;
+                
+                // Calculate new width relative to container
+                let newWidth = currentX - containerLeft;
+                
+                // Clamp to min/max
+                newWidth = Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, newWidth));
+                
+                // Apply width directly
+                sidebar.style.width = newWidth + 'px';
+                
+                // Update indicator position
+                if (indicator) {
+                    indicator.style.left = currentX + 'px';
+                }
+                
+                e.preventDefault();
+            }
+
+            function onMouseUp(e) {
+                if (!isResizing) return;
+                isResizing = false;
+                
+                // Re-enable transition
+                sidebar.classList.remove('resizing');
+                handle.classList.remove('active');
+                
+                // Hide indicator
+                if (indicator) {
+                    indicator.classList.remove('show');
+                }
+                
+                // Remove overlay
+                const overlay = document.getElementById('resizeOverlay');
+                if (overlay) {
+                    document.body.removeChild(overlay);
+                }
+                
+                // Save final width
+                const finalWidth = parseInt(sidebar.style.width, 10);
+                if (finalWidth >= SIDEBAR_MIN_WIDTH && finalWidth <= SIDEBAR_MAX_WIDTH) {
+                    saveSidebarWidth(finalWidth);
+                }
+                
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                
+                e.preventDefault();
+            }
+
+            // Handle mouse down on the resize handle
+            handle.addEventListener('mousedown', onMouseDown);
+
+            // Handle touch events for mobile compatibility
+            handle.addEventListener('touchstart', function(e) {
+                const touch = e.touches[0];
+                onMouseDown({ clientX: touch.clientX, preventDefault: () => e.preventDefault() });
+            }, { passive: false });
+        }
+
+        // Initialize the app
+        init();
+    </script>
+</body>
+</html>
